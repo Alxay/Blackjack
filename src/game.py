@@ -4,12 +4,14 @@ from display import Display
 
 
 class Game:
-    def __init__(self):
+    def __init__(self,money=100):
         self.deck = Deck()
         self.player_hand = Hand(self.deck)
         self.player_hand2 = None
         self.dealer_hand = Hand(self.deck)
         self.display = Display()
+        self.money = money
+        self.bet = 0
         
 
     def hit(self, hand=None):
@@ -25,6 +27,23 @@ class Game:
     def stand(self):
         print("You stand.")
         return 2
+    
+    def place_bet(self):
+        while True:
+            try:
+                bet = int(input("Place your bet: $"))
+                if bet <= 0:
+                    print("Bet must be greater than 0!")
+                elif bet > self.money:
+                    print(f"You don't have enough money! You have ${self.money}")
+                else:
+                    self.bet = bet
+                    self.money -= bet
+                    print(f"Bet placed: ${bet}")
+                    print(f"Remaining money: ${self.money}")
+                    return
+            except ValueError:
+                print("Please enter a valid number!")
 
     def split(self):
         if len(self.player_hand.cards) == 2:
@@ -50,7 +69,7 @@ class Game:
             return 2
         
         try:
-            move = int(input("What do you want to do? (1 - hit, 2 - stand, 3 - split): ")) #TODO dodaj walutę, double down, insurance
+            move = int(input("What do you want to do? (1 - hit, 2 - stand, 3 - split): ")) #TODO double down, insurance
         except ValueError:
             print("That choice doesn't exist.")
             return None
@@ -85,7 +104,7 @@ class Game:
             return 2
         
         try:
-            move = int(input("What do you want to do? (1 - hit, 2 - stand): ")) #TODO dodaj walutę, double down, insurance
+            move = int(input("What do you want to do? (1 - hit, 2 - stand): ")) 
         except ValueError:
             print("That choice doesn't exist.")
             return None
@@ -102,6 +121,9 @@ class Game:
         return 2
     
     def gameLoop(self):
+        print(f"Your money: ${self.money}")
+        self.place_bet()
+        
         while True:
             self.display_hands()
             p_choice = self.player_choice()
@@ -110,6 +132,7 @@ class Game:
                 if self.player_hand.calculate_hand_value() > 21:
                     self.display_hands(show_dealer=True)
                     print("Player busts! Dealer wins!")
+                    print(f"You lost ${self.bet}")
                     break
                 continue
             elif p_choice == 2:
@@ -119,20 +142,37 @@ class Game:
                 
                 if dealer_points > 21:
                     print("Dealer busts! Player wins!")
+                    winnings = self.bet * 2
+                    self.money += winnings
+                    print(f"You won ${self.bet}! Total: ${self.money}")
                 elif player_points > 21:
                     print("Player busts! Dealer wins!")
+                    print(f"You lost ${self.bet}")
                 elif dealer_points > player_points:
                     print("Dealer wins!")
+                    print(f"You lost ${self.bet}")
                 elif player_points > dealer_points:
                     print("Player wins!")
+                    winnings = self.bet * 2
+                    self.money += winnings
+                    print(f"You won ${self.bet}! Total: ${self.money}")
                 else:
                     print("It's a draw!")
+                    self.money += self.bet
+                    print(f"Bet returned. Total: ${self.money}")
                 
                 
                 break
             elif p_choice == 3:
                 split_result = self.split()
                 if split_result == 3:
+                    # Przy splicie trzeba podwoić stawkę
+                    if self.bet > self.money:
+                        print(f"Not enough money to split! You need ${self.bet} more.")
+                        continue
+                    self.money -= self.bet
+                    print(f"Additional bet for split: ${self.bet}")
+                    print(f"Total bet: ${self.bet * 2}")
                     self.display_split()
                     self.split_game_loop()
                     break
@@ -197,14 +237,33 @@ class Game:
         self.display_split(show_dealer=True)
         
         # Wyniki dla obu rąk
+        wins = 0
         for idx, p_points in enumerate([player1_points, player2_points], start=1):
             if p_points > 21:
                 print(f"Hand {idx} busts! Dealer wins!")
             elif dealer_points > 21:
                 print(f"Dealer busts! Hand {idx} wins!")
+                wins += 1
             elif dealer_points > p_points:
                 print(f"Dealer wins against hand {idx}!")
             elif p_points > dealer_points:
                 print(f"Hand {idx} wins!")
+                wins += 1
             else:
                 print(f"Hand {idx} draws with dealer!")
+                self.money += self.bet
+        
+        # Wypłata wygranych
+        if wins > 0:
+            winnings = wins * self.bet * 2
+            self.money += winnings
+            print(f"\nYou won ${wins * self.bet} from {wins} hand(s)! Total: ${self.money}")
+        else:
+            print(f"\nYou lost ${self.bet * 2}. Total: ${self.money}")
+
+    def finish(self):
+        print(f"\n=== Game Over ===")
+        print(f"Final money: ${self.money}")
+        if self.money <= 0:
+            print("You're out of money!")
+        return self.money
