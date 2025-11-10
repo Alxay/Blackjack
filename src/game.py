@@ -1,13 +1,56 @@
+from hand import Hand
+from deck import Deck
+from display import Display
 
-from deck import deal, calculate_hand_value
 
-def player_choice(deck, player, pp, p2=False):
-    if pp < 21:
+class Game:
+    def __init__(self):
+        self.deck = Deck()
+        self.player_hand = Hand(self.deck)
+        self.player_hand2 = None
+        self.dealer_hand = Hand(self.deck)
+        self.display = Display()
+        
+
+    def hit(self, hand=None):
+        print("You chose to hit.")
+        if hand is None:
+            hand = self.player_hand
+        else:
+            hand = self.player_hand2
+        self.deck.deal(hand.cards, 1)
+        return 1
+
+
+    def stand(self):
+        print("You stand.")
+        return 2
+
+    def split(self):
+        if len(self.player_hand.cards) == 2:
+            r0 = self.player_hand.cards[0][1:]
+            r1 = self.player_hand.cards[1][1:]
+            ten_values = {'10', 'J', 'Q', 'K'}
+            if r0 == r1:
+                print("You chose to split.")
+                new_hand = self.player_hand.split(self.deck)
+                self.player_hand2 = new_hand
+                return 3
+            elif r0 in ten_values and r1 in ten_values:
+                print("You chose to split.")
+                new_hand = self.player_hand.split(self.deck)
+                self.player_hand2 = new_hand
+                return 3
+        
+        print("You cannot split this hand.")
+        return None
+
+    def player_choice(self):
+        if self.player_hand.calculate_hand_value() >= 21:
+            return 2
+        
         try:
-            if p2:
-                move = int(input("What do you want to do for your second hand? (1 - hit, 2 - stand, 3 - split): ")) #TODO dodaj walutę, double down, insurance
-            else:
-                move = int(input("What do you want to do? (1 - hit, 2 - stand, 3 - split): ")) #TODO dodaj walutę, double down, insurance
+            move = int(input("What do you want to do? (1 - hit, 2 - stand, 3 - split): ")) #TODO dodaj walutę, double down, insurance
         except ValueError:
             print("That choice doesn't exist.")
             return None
@@ -16,34 +59,152 @@ def player_choice(deck, player, pp, p2=False):
             print("That choice doesn't exist.")
             return None
         elif move == 1:
-            print("You chose to hit.")
-            deal(deck, player, 1)
+            self.hit()
             return 1
         elif move == 2:
-            print("You stand.")
+            self.stand()
             return 2
         elif move == 3:
-            if len(player) == 2:
-                r0 = player[0][:-1]
-                r1 = player[1][:-1]
-                print(r0, r1)
-                ten_values = {'10', 'J', 'Q', 'K'}
-                if r0 == r1:
-                    print("You chose to split.")
-                    return 3
-                elif r0 in ten_values and r1 in ten_values:
-                    print("You chose to split.")
-                    return 3
-                else:
-                    print("You cannot split this hand.")
-                    return None
-            else:
-                print("You cannot split this hand.")
-                return None
-    return 2
+            return 3
+        return 2
 
-def dealer_choice(deck, dealer, dp, pp):
-    while dp < pp:
-        deal(deck, dealer, 1)
-        dp = calculate_hand_value(dealer)
-    return dp
+
+    def dealer_choice(self):
+        while self.dealer_hand.calculate_hand_value() < self.player_hand.calculate_hand_value():
+            self.deck.deal(self.dealer_hand.cards, 1)
+        return self.dealer_hand.calculate_hand_value()
+
+    def display_hands(self, show_dealer=False):
+        self.display.show_hands(self.player_hand, self.dealer_hand, self.player_hand.calculate_hand_value(), self.dealer_hand.calculate_hand_value(), hide_dealer_card=not show_dealer)
+
+    def display_split(self, show_dealer=False):
+        self.display.show_split_hands(self.player_hand, self.player_hand2, self.dealer_hand, self.player_hand.calculate_hand_value(), self.player_hand2.calculate_hand_value(), self.dealer_hand.calculate_hand_value(), hide_dealer_card=not show_dealer)
+
+    def split_choice(self):
+        if self.player_hand2.calculate_hand_value() >= 21:
+            return 2
+        
+        try:
+            move = int(input("What do you want to do? (1 - hit, 2 - stand): ")) #TODO dodaj walutę, double down, insurance
+        except ValueError:
+            print("That choice doesn't exist.")
+            return None
+
+        if move not in (1, 2):
+            print("That choice doesn't exist.")
+            return None
+        elif move == 1:
+            self.hit(self.player_hand2)
+            return 1
+        elif move == 2:
+            self.stand()
+            return 2
+        return 2
+    
+    def gameLoop(self):
+        while True:
+            self.display_hands()
+            p_choice = self.player_choice()
+            if p_choice == 1:
+                # Sprawdź czy gracz nie przekroczył 21 po hit
+                if self.player_hand.calculate_hand_value() > 21:
+                    self.display_hands(show_dealer=True)
+                    print("Player busts! Dealer wins!")
+                    break
+                continue
+            elif p_choice == 2:
+                dealer_points = self.dealer_choice()
+                player_points = self.player_hand.calculate_hand_value()
+                self.display_hands(show_dealer=True)
+                
+                if dealer_points > 21:
+                    print("Dealer busts! Player wins!")
+                elif player_points > 21:
+                    print("Player busts! Dealer wins!")
+                elif dealer_points > player_points:
+                    print("Dealer wins!")
+                elif player_points > dealer_points:
+                    print("Player wins!")
+                else:
+                    print("It's a draw!")
+                
+                
+                break
+            elif p_choice == 3:
+                split_result = self.split()
+                if split_result == 3:
+                    self.display_split()
+                    self.split_game_loop()
+                    break
+        
+    def split_game_loop(self):
+        # Gra dla pierwszej ręki
+        print("\n=== Playing first hand ===")
+        while True:
+            self.display_split()
+            if self.player_hand.calculate_hand_value() >= 21:
+                break
+            
+            try:
+                move = int(input("First hand - What do you want to do? (1 - hit, 2 - stand): "))
+            except ValueError:
+                print("That choice doesn't exist.")
+                continue
+            
+            if move not in (1, 2):
+                print("That choice doesn't exist.")
+                continue
+            elif move == 1:
+                print("You chose to hit.")
+                self.deck.deal(self.player_hand.cards, 1)
+                if self.player_hand.calculate_hand_value() > 21:
+                    break
+            elif move == 2:
+                print("You stand.")
+                break
+        
+        # Gra dla drugiej ręki
+        print("\n=== Playing second hand ===")
+        while True:
+            self.display_split()
+            if self.player_hand2.calculate_hand_value() >= 21:
+                break
+            
+            try:
+                move = int(input("Second hand - What do you want to do? (1 - hit, 2 - stand): "))
+            except ValueError:
+                print("That choice doesn't exist.")
+                continue
+            
+            if move not in (1, 2):
+                print("That choice doesn't exist.")
+                continue
+            elif move == 1:
+                print("You chose to hit.")
+                self.deck.deal(self.player_hand2.cards, 1)
+                if self.player_hand2.calculate_hand_value() > 21:
+                    break
+            elif move == 2:
+                print("You stand.")
+                break
+        
+        # Krupier gra
+        dealer_points = self.dealer_choice()
+        player1_points = self.player_hand.calculate_hand_value()
+        player2_points = self.player_hand2.calculate_hand_value()
+        
+        print("\n=== Results ===")
+        self.display_split(show_dealer=True)
+        
+        # Wyniki dla obu rąk
+        for idx, p_points in enumerate([player1_points, player2_points], start=1):
+            if p_points > 21:
+                print(f"Hand {idx} busts! Dealer wins!")
+            elif dealer_points > 21:
+                print(f"Dealer busts! Hand {idx} wins!")
+            elif dealer_points > p_points:
+                print(f"Dealer wins against hand {idx}!")
+            elif p_points > dealer_points:
+                print(f"Hand {idx} wins!")
+            else:
+                print(f"Hand {idx} draws with dealer!")
