@@ -5,7 +5,7 @@ def main():
     game.gameLoop()
     money = game.finish()
     while True:
-        if money < 0:
+        if money <= 0:
             print("You are out of money! Game over.")
             break
         play_again = input("Do you want to play again? (y/n): ")
