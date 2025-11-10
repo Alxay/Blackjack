@@ -69,12 +69,16 @@ class Game:
             return 2
         
         try:
-            move = int(input("What do you want to do? (1 - hit, 2 - stand, 3 - split): ")) #TODO double down, insurance
+            if not self.dealer_Ace():
+                move = int(input("What do you want to do? (1 - hit, 2 - stand, 3 - split): ")) #TODO double down, insurance
+            else:
+                move = int(input("What do you want to do? (1 - hit, 2 - stand, 3 - split, 4 - Insurance): ")) #TODO double down, insurance
+                options = 4
         except ValueError:
             print("That choice doesn't exist.")
             return None
 
-        if move not in (1, 2, 3):
+        if move not in range(1, options + 1):
             print("That choice doesn't exist.")
             return None
         elif move == 1:
@@ -85,8 +89,31 @@ class Game:
             return 2
         elif move == 3:
             return 3
+        elif move == 4:
+            self.insurance()
+            return 4
         return 2
-
+    
+    def dealer_Ace(self):
+        if self.dealer_hand.cards[0][1:] == 'A':
+            return 1
+    
+    def insurance(self):
+        insurance_bet = self.bet / 2
+        if insurance_bet > self.money:
+            print(f"Not enough money for insurance! You need ${insurance_bet} more.")
+            return
+        self.money -= insurance_bet
+        print(f"Insurance bet placed: ${insurance_bet}")
+        print(f"Remaining money: ${self.money}")
+        # Sprawdź pełną wartość ręki krupiera (bez dealer=True)
+        if self.dealer_hand.calculate_hand_value() == 21:
+            print("Dealer has blackjack! Insurance pays 2:1.")
+            winnings = insurance_bet * 3  # Zwrot stawki + 2x wygrana
+            self.money += winnings
+            print(f"You won ${insurance_bet * 2}! Total: ${self.money}")
+        else:
+            print("Dealer does not have blackjack. You lose the insurance bet.")
 
     def dealer_choice(self):
         while self.dealer_hand.calculate_hand_value() < self.player_hand.calculate_hand_value():
