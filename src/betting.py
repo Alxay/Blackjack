@@ -1,12 +1,12 @@
 class BettingManager:
-    """Zarządza zakładami i pieniędzmi gracza"""
+    # Manages player's bets and money
     
     def __init__(self, initial_money=100):
         self.money = initial_money
         self.bet = 0
     
     def place_bet(self):
-        """Pozwala graczowi postawić zakład"""
+        # Allows player to place a bet
         while True:
             try:
                 bet = int(input("Place your bet: $"))
@@ -24,22 +24,22 @@ class BettingManager:
                 print("Please enter a valid number!")
     
     def win(self, multiplier=2):
-        """Wypłata wygranej (domyślnie 2x stawka)"""
+        # Payout for winning (default 2x bet)
         winnings = self.bet * multiplier
         self.money += winnings
         return winnings
     
     def lose(self):
-        """Przegrana - nic nie zwracamy"""
+        # Lost - return nothing
         return 0
     
     def push(self):
-        """Remis - zwrot stawki"""
+        # Draw - return bet
         self.money += self.bet
         return self.bet
     
     def finish(self):
-        """Podsumowanie gry"""
+        # Game summary
         print(f"\n=== Game Over ===")
         print(f"Final money: ${self.money}")
         if self.money <= 0:

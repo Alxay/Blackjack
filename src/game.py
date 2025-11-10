@@ -15,21 +15,21 @@ class Game:
         self.dealer_hand = Hand(self.deck)
         self.display = Display()
         
-        # Moduły
+        # Modules
         self.betting = BettingManager(money)
         self.actions = PlayerActions(self)
         self.dealer = Dealer(self.dealer_hand, self.deck, self.player_hand)
         self.split_mode = SplitMode(self)
         
     def display_hands(self, show_dealer=False):
-        """Wyświetl ręce gracza i krupiera"""
+        # Display player and dealer hands
         self.display.show_hands(self.player_hand, self.dealer_hand, 
                                self.player_hand.calculate_hand_value(), 
                                self.dealer_hand.calculate_hand_value(), 
                                hide_dealer_card=not show_dealer)
 
     def display_split(self, show_dealer=False):
-        """Wyświetl obie ręce po splicie"""
+        # Display both hands after split
         self.display.show_split_hands(self.player_hand, self.player_hand2, self.dealer_hand, 
                                      self.player_hand.calculate_hand_value(), 
                                      self.player_hand2.calculate_hand_value(), 
@@ -37,7 +37,7 @@ class Game:
                                      hide_dealer_card=not show_dealer)
     
     def gameLoop(self):
-        """Główna pętla gry"""
+        # Main game loop
         print(f"Your money: ${self.betting.money}")
         self.betting.place_bet()
         
@@ -45,7 +45,7 @@ class Game:
             self.display_hands()
             p_choice = self.actions.get_player_choice()
             
-            # Jeśli wybór nie powiódł się (None), powtórz
+            # If choice failed (None), repeat
             if p_choice is None:
                 continue
             
@@ -64,7 +64,7 @@ class Game:
                 
                 if dealer_points > 21:
                     print("Dealer busts! Player wins!")
-                    winnings = self.betting.win()
+                    self.betting.win()
                     print(f"You won ${self.betting.bet}! Total: ${self.betting.money}")
                 elif player_points > 21:
                     print("Player busts! Dealer wins!")
@@ -74,7 +74,7 @@ class Game:
                     print(f"You lost ${self.betting.bet}")
                 elif player_points > dealer_points:
                     print("Player wins!")
-                    winnings = self.betting.win()
+                    self.betting.win()
                     print(f"You won ${self.betting.bet}! Total: ${self.betting.money}")
                 else:
                     print("It's a draw!")
@@ -85,7 +85,7 @@ class Game:
             elif p_choice == 3:  # Split
                 split_result = self.actions.split()
                 if split_result == 3:
-                    # Przy splicie trzeba podwoić stawkę
+                    # For split, need to double the bet
                     if self.betting.bet > self.betting.money:
                         print(f"Not enough money to split! You need ${self.betting.bet} more.")
                         continue
@@ -97,13 +97,13 @@ class Game:
                     break
             
             elif p_choice == 4:  # Double down
-                # Sprawdź czy gracz ma bust po double down
+                # Check if player busts after double down
                 if self.player_hand.calculate_hand_value() > 21:
                     self.display_hands(show_dealer=True)
                     print("Player busts! Dealer wins!")
                     print(f"You lost ${self.betting.bet}")
                     break
-                # Gracz nie ma bust - dealer gra
+                # Player doesn't bust - dealer plays
                 dealer_points = self.dealer.play()
                 player_points = self.player_hand.calculate_hand_value()
                 self.display_hands(show_dealer=True)
@@ -126,5 +126,5 @@ class Game:
                 break
 
     def finish(self):
-        """Zakończenie gry"""
+        # Game ending
         return self.betting.finish()

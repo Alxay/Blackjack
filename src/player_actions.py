@@ -1,11 +1,11 @@
 class PlayerActions:
-    """Akcje dostępne dla gracza"""
+    # Akcje dostępne dla gracza
     
     def __init__(self, game):
         self.game = game
     
     def hit(self, hand=None):
-        """Dobierz kartę"""
+        # Dobierz kartę
         print("You chose to hit.")
         if hand is None:
             hand = self.game.player_hand
@@ -15,12 +15,12 @@ class PlayerActions:
         return 1
     
     def stand(self):
-        """Zatrzymaj się"""
+        # Zatrzymaj się
         print("You stand.")
         return 2
     
     def split(self):
-        """Rozdziel parę kart (tylko identyczne rangi)"""
+        # Rozdziel parę kart (tylko identyczne rangi)
         if len(self.game.player_hand.cards) == 2:
             r0 = self.game.player_hand.cards[0][1:]
             r1 = self.game.player_hand.cards[1][1:]
@@ -36,7 +36,7 @@ class PlayerActions:
         return None
     
     def double_down(self):
-        """Podwój stawkę i dobierz jedną kartę"""
+        # Podwój stawkę i dobierz jedną kartę
         if self.game.betting.bet > self.game.betting.money:
             print(f"Not enough money to double down! You need ${self.game.betting.bet} more.")
             return None
@@ -49,7 +49,7 @@ class PlayerActions:
         return 2
     
     def insurance(self):
-        """Ubezpieczenie przeciwko blackjackowi krupiera"""
+        # Ubezpieczenie przeciwko blackjackowi krupiera
         insurance_bet = self.game.betting.bet / 2
         if insurance_bet > self.game.betting.money:
             print(f"Not enough money for insurance! You need ${insurance_bet} more.")
@@ -68,7 +68,7 @@ class PlayerActions:
             print("Dealer does not have blackjack. You lose the insurance bet.")
     
     def get_player_choice(self):
-        """Pobierz wybór gracza"""
+        # Pobierz wybór gracza
         if self.game.player_hand.calculate_hand_value() >= 21:
             return 2
         
