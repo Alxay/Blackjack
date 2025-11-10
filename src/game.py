@@ -70,10 +70,11 @@ class Game:
         
         try:
             if not self.dealer_Ace():
-                move = int(input("What do you want to do? (1 - hit, 2 - stand, 3 - split): ")) #TODO double down, insurance
-            else:
-                move = int(input("What do you want to do? (1 - hit, 2 - stand, 3 - split, 4 - Insurance): ")) #TODO double down, insurance
+                move = int(input("What do you want to do? (1 - hit, 2 - stand, 3 - split, 4 - double down): ")) #TODO double down
                 options = 4
+            else:
+                move = int(input("What do you want to do? (1 - hit, 2 - stand, 3 - split, 4 - double down, 5 - Insurance): ")) 
+                options = 5
         except ValueError:
             print("That choice doesn't exist.")
             return None
@@ -83,15 +84,18 @@ class Game:
             return None
         elif move == 1:
             self.hit()
-            return 1
+            return 1    
         elif move == 2:
             self.stand()
             return 2
         elif move == 3:
             return 3
         elif move == 4:
-            self.insurance()
+            self.double_down()
             return 4
+        elif move == 5:
+            self.insurance()
+            return 5
         return 2
     
     def dealer_Ace(self):
@@ -114,6 +118,18 @@ class Game:
             print(f"You won ${insurance_bet * 2}! Total: ${self.money}")
         else:
             print("Dealer does not have blackjack. You lose the insurance bet.")
+
+    def double_down(self):
+        if self.bet > self.money:
+            print(f"Not enough money to double down! You need ${self.bet} more.")
+            return
+        self.money -= self.bet
+        self.bet *= 2
+        print(f"Bet doubled to: ${self.bet}")
+        print(f"Remaining money: ${self.money}")
+        self.hit()
+        self.stand()
+        return 1
 
     def dealer_choice(self):
         while self.dealer_hand.calculate_hand_value() < self.player_hand.calculate_hand_value():
